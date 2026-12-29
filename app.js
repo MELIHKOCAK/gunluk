@@ -1,5 +1,6 @@
 import { MOODS, applyEdit, blank, dateKey, matches, monthGrid, shiftAnchors, sync } from './core.js';
 import * as store from './store.js';
+import * as backup from './backup.js';
 import * as drive from './drive.js';
 import * as frame from './frame.js';
 import { play, still } from './motion.js';
@@ -475,7 +476,8 @@ async function connect() {
 async function runSync() {
   clearTimeout(timer);
   if (syncing || !drive.ready() || !navigator.onLine || !(wantAll || want.size)) return showStatus();
-  const all = wantAll, dates = [...want];
+  const moved = localStorage.getItem('drive-yer') !== drive.place(); // ilk bağlantı ya da başka hesap
+  const all = wantAll || moved, dates = [...want];
   wantAll = false;
   want.clear();
   syncing = true;
@@ -483,6 +485,10 @@ async function runSync() {
   showStatus();
   let ok = false;
   try {
+    if (moved) {
+      await store.restart(await drive.photoIds());
+      localStorage.setItem('drive-yer', drive.place());
+    }
     const { failed } = await sync(store, drive, all ? undefined : dates);
     if (failed.length) warn(`Drive’daki ${failed.map((d) => (d === BOARD ? 'tahta' : say(d, { day: 'numeric', month: 'long', year: 'numeric' }))).join(', ')} dosyası okunamadı. Dosyaya dokunulmadı, bu cihazdaki yazın duruyor.`);
     ok = true;
@@ -505,6 +511,80 @@ function scheduleSync() {
   clearTimeout(timer);
   timer = setTimeout(runSync, 4000);
 }
+
+/* Yedek ve hesap */
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+let leaving = false; // eski hesaptaki her şey alındı, yeni hesabın seçilmesi bekleniyor
+
+function showBackup(note = '') {
+  const last = localStorage.getItem('son-yedek');
+  $('yedek-son').textContent = last ? `Son yedek: ${say(last, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Bu cihazda henüz yedek almadın.';
+  $('hesap').hidden = !drive.linked();
+  $('hesap-durum').textContent = `Google Drive hesabı: ${drive.email()}`;
+  $('hesap-degistir').textContent = leaving ? 'Yeni hesabı seç' : 'Başka hesaba geç';
+  $('yedek-not').textContent = note;
+}
+$('yedek').addEventListener('toggle', (e) => { if (e.newState === 'open') { leaving = false; showBackup(); } });
+
+// İş sürerken düğmeler kapanır; work'ün döndürdüğü yazı sonuç olarak görünür.
+async function busy(text, work) {
+  const buttons = $('yedek').querySelectorAll('button');
+  showBackup(text);
+  buttons.forEach((b) => { b.disabled = true; });
+  let note;
+  try {
+    while (writing) await writing; // son yazılan da girsin
+    note = await work();
+  } catch (e) {
+    console.error(e);
+    note = `${e.message}.`;
+  }
+  buttons.forEach((b) => { b.disabled = false; });
+  showBackup(note);
+}
+
+$('yedek-al').onclick = () => busy('Yedek hazırlanıyor…', async () => {
+  const { file, days, photos: count, missing } = await backup.save(), a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = `gunluk-yedek-${today()}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  localStorage.setItem('son-yedek', today());
+  return `Yedek indirildi: ${days} kayıt, ${count} fotoğraf.${missing ? ` ${missing} fotoğraf bu cihazda olmadığı için girmedi. Drive’a bağlanıp yeniden al.` : ''}`;
+});
+
+$('yedek-yukle').onclick = () => $('yedek-sec').click();
+$('yedek-sec').onchange = () => {
+  const [file] = $('yedek-sec').files;
+  if (file) busy('Yedek yükleniyor…', async () => {
+    const { days, photos: count, bad } = await backup.load(file);
+    $('yedek-sec').value = '';
+    await refresh();
+    if (!$('takvim').hidden) showMonth();
+    wantAll = true;
+    scheduleSync();
+    if (!days && !count) return 'Bu dosyada günlük kaydı bulunamadı.';
+    return `Geri yüklendi: ${days} kayıt, ${count} fotoğraf.${bad ? ` ${bad} dosya okunamadı.` : ''}`;
+  });
+};
+
+$('hesap-degistir').onclick = () => {
+  if (leaving) { // Google penceresi ancak doğrudan bir dokunuşla açılır, o yüzden iki adım
+    drive.forget();
+    showStatus();
+    $('yedek').hidePopover();
+    return connect();
+  }
+  busy('Eski hesaptaki her şey bu cihaza alınıyor…', async () => {
+    while (syncing) await wait(200);
+    wantAll = true;
+    await runSync();
+    const lost = await backup.gather();
+    leaving = true;
+    return `${lost || !drive.ready() || failure ? `Eski hesaba ulaşılamadı${lost ? `, ${lost} fotoğraf alınamadı` : ''}. Hâlâ girebiliyorsan önce sağ üstten eşitle. ` : ''}Bu cihazdaki bütün günlük yeni hesaba yüklenecek, eski hesaptaki kopya silinmeyecek. Öbür cihazlarında da aynı geçişi yap.`;
+  });
+};
 
 /* Gezinme */
 

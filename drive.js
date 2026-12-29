@@ -6,10 +6,20 @@ const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 const FIELDS = 'id,name,md5Checksum,trashed';
 
 let token = JSON.parse(localStorage.getItem('drive-token'));
+let folder;
 
 export const configured = Boolean(CLIENT_ID);
 export const linked = () => Boolean(token);
 export const ready = () => Boolean(token) && Date.now() < token.until;
+export const email = () => token?.email;
+// Uygulama yalnızca kendi istemci kimliğiyle ve o hesapta açtığı dosyaları görür; ikisinden biri değişirse yer değişmiştir.
+export const place = () => `${CLIENT_ID} ${token.email}`;
+
+// Bağlantıyı bu cihazda unutur; sonraki connect hesap seçtirir.
+export function forget() {
+  token = folder = null;
+  localStorage.removeItem('drive-token');
+}
 
 let script;
 export const load = () => (script ??= new Promise((resolve, reject) => {
@@ -34,9 +44,16 @@ export async function connect() {
     }).requestAccessToken();
   });
   if (response.error || !google.accounts.oauth2.hasGrantedAllScopes(response, SCOPE)) throw new Error('Drive izni verilmedi');
-  token = { value: response.access_token, until: Date.now() + (response.expires_in - 60) * 1000, email: token?.email };
-  // E-posta yalnızca bir sonraki izinde hesap seçtirmemek için bu cihazda tutulur.
-  token.email ??= (await json('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).user.emailAddress;
+  const old = token;
+  token = { value: response.access_token, until: Date.now() + (response.expires_in - 60) * 1000 };
+  try {
+    // E-posta bu cihazdan çıkmaz: sonraki izinde hesap seçtirmemek ve hesap değişince anlamak için.
+    token.email = (await json('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).user.emailAddress;
+  } catch (e) {
+    token = old;
+    throw e;
+  }
+  if (old?.email !== token.email) folder = null;
   localStorage.setItem('drive-token', JSON.stringify(token));
 }
 
@@ -79,7 +96,6 @@ export async function meta(id) {
 
 export const read = async (id) => (await call(`${API}/${id}?alt=media`)).text();
 
-let folder;
 const folderId = () => (folder ??= (async () => {
   const mimeType = 'application/vnd.google-apps.folder';
   const [found] = await search(`trashed=false and mimeType='${mimeType}' and name='Günlük'`);
@@ -100,6 +116,7 @@ export const create = (name, body) => send(name, new Blob([body], { type: 'appli
 // Fotoğraf adı içeriğinden gelir, bu yüzden hiç değişmez.
 // shortcut: günden silinen fotoğraf Drive'da kalır, yer sorun olursa temizlik eklenir
 export const putPhoto = (id, blob) => send(`foto-${id}`, blob);
+export const photoIds = async () => new Set((await search("trashed=false and mimeType contains 'image/'")).map((f) => f.name.replace('foto-', '')));
 export async function getPhoto(id) {
   const [file] = await search(`trashed=false and name='foto-${id}'`);
   if (!file) throw new Error('Fotoğraf Drive\'da yok');

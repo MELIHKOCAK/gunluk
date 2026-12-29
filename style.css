@@ -64,12 +64,13 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: .5rem;
   min-height: 3.25rem;
   padding: max(.25rem, env(safe-area-inset-top)) var(--bosluk) .25rem;
 }
-.ad { font-size: 1.4rem; }
-#kur { min-height: 2.75rem; margin-left: auto; padding: 0 .25rem; font-size: 1rem; text-decoration: underline; text-underline-offset: .25em; }
+.ad { flex: 1; font-size: 1.4rem; }
+#ayar { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -.5rem; padding: 0; }
+#kur { min-height: 2.75rem; padding: 0 .25rem; font-size: 1rem; text-decoration: underline; text-underline-offset: .25em; }
 #durum { font-size: 1rem; min-height: 2.75rem; padding: 0 .25rem; text-align: right; color: #fff; }
 #durum:enabled { text-decoration: underline; text-underline-offset: .25em; }
 #durum:disabled { cursor: default; color: #d5dcf5; }
@@ -194,7 +195,7 @@ h1 { font-size: 1.75rem; font-weight: 400; line-height: 1.2; text-wrap: balance;
 .kesiyor .yakinlastirma { display: none; }
 .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-#panel .tahtadan { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 3rem; margin-top: .5rem; padding: 0 .75rem; border: 2px solid var(--murekkep); border-radius: 14px 10px 16px 9px; }
+#panel .tahtadan, #yedek button { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 3rem; margin-top: .5rem; padding: 0 .75rem; border: 2px solid var(--murekkep); border-radius: 14px 10px 16px 9px; }
 
 /* Araç çubuğu */
 .cubuk { display: flex; flex-wrap: wrap; justify-content: center; padding: .25rem 0 .35rem; background: #e6ecfa; border-top: 2px solid var(--kapak); }
@@ -210,11 +211,9 @@ h1 { font-size: 1.75rem; font-weight: 400; line-height: 1.2; text-wrap: balance;
 @media not (any-pointer: coarse) { #parmak { display: none !important; } }
 .klavye nav, .klavye #kalem-araclari { display: none; }
 
-#panel {
-  position: fixed;
-  inset: auto 0 8rem; /* toolbar.js çubuğun üstüne oturtur */
-  width: min(30rem, calc(100vw - 1rem));
-  margin: 0 auto;
+#panel { position: fixed; inset: auto 0 8rem; width: min(30rem, calc(100vw - 1rem)); margin: 0 auto; } /* toolbar.js çubuğun üstüne oturtur */
+#yedek { position: fixed; inset: calc(3.5rem + env(safe-area-inset-top)) max(.5rem, (100vw - 50rem) / 2) auto auto; width: min(24rem, calc(100vw - 1rem)); max-height: calc(100dvh - 4.5rem); margin: 0; }
+:is(#panel, #yedek) {
   padding: .75rem 1rem 1rem;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -223,7 +222,10 @@ h1 { font-size: 1.75rem; font-weight: 400; line-height: 1.2; text-wrap: balance;
   border: 2px solid var(--murekkep);
   border-radius: 18px 12px 20px 11px;
 }
-#panel p { margin: .25rem 0; color: var(--soluk); font-size: 1.1rem; }
+#yedek button:disabled { opacity: .5; cursor: default; }
+#hesap { margin-top: .75rem; padding-top: .5rem; border-top: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+#yedek #yedek-not:not(:empty) { margin-top: .75rem; color: inherit; }
+:is(#panel, #yedek) p { margin: .25rem 0; color: var(--soluk); font-size: 1.1rem; }
 #panel > div + div { margin-top: .5rem; }
 .secenekler, .renkler { display: flex; flex-wrap: wrap; gap: .4rem; }
 .secenekler button { display: grid; justify-items: center; align-content: center; min-width: 3.25rem; min-height: 2.75rem; padding: .25rem .6rem; font-size: 1.05rem; border: 2px solid transparent; border-radius: 12px 8px 14px 9px; }
@@ -287,10 +289,11 @@ button, nav a, .baslik a { transition: transform .15s var(--esnek); }
 @keyframes cercevele { from { opacity: 0; scale: 1.15; } }
 .cerceve { animation: cercevele .18s var(--esnek); }
 
-#panel { opacity: 0; transform: translateY(1.5rem); transition: opacity .16s, transform .22s var(--esnek), display .22s allow-discrete, overlay .22s allow-discrete; }
-#panel:popover-open { opacity: 1; transform: none; }
-#panel:not(:popover-open) { pointer-events: none; } /* kapanırken dokunuşu yutmasın */
-@starting-style { #panel:popover-open { opacity: 0; transform: translateY(1.5rem); } }
+#yedek { --kay: -1rem; }
+:is(#panel, #yedek) { opacity: 0; transform: translateY(var(--kay, 1.5rem)); transition: opacity .16s, transform .22s var(--esnek), display .22s allow-discrete, overlay .22s allow-discrete; }
+:is(#panel, #yedek):popover-open { opacity: 1; transform: none; }
+:is(#panel, #yedek):not(:popover-open) { pointer-events: none; } /* kapanırken dokunuşu yutmasın */
+@starting-style { :is(#panel, #yedek):popover-open { opacity: 0; transform: translateY(var(--kay, 1.5rem)); } }
 
 /* Giden sayfanın görüntüsü (bkz. app.js navigate) */
 :root { view-transition-name: none; }

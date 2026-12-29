@@ -20,11 +20,21 @@ Ardından <http://localhost:8123>. Bu adreste yazılanlar, Drive bağlanana kada
 4. **Audience > Publish app** ile yayına al. Test durumunda kalırsa Google izni 7 günde bir sıfırlar.
 5. İstemci kimliğini `config.js` içine yaz, `npm test` çalıştır ve söylediği değeri `sw.js` içindeki `VERSION` yerine koy.
 
-İstemci kimliği gizli değildir. Uygulama yalnızca kendi oluşturduğu dosyaları görebilir (`drive.file` izni).
+İstemci kimliği gizli değildir; “client secret” gerekmez, kimseyle paylaşma. Uygulama yalnızca kendi oluşturduğu dosyaları görebilir (`drive.file` izni).
 
 ## Telefona ve tablete kurmak
 
 Adresi Chrome'da aç, sağ üstteki **Uygulamayı kur**'a dokun (görünmüyorsa Chrome menüsünde **Ana ekrana ekle**). iPhone ve iPad'de Safari'de **Paylaş > Ana Ekrana Ekle**. Kurulunca kendi simgesiyle, adres çubuğu olmadan ve internetsiz açılır. Yeni sürüm kendiliğinden gelir; yazarken sayfa yenilenmez, uygulamadan çıkınca geçilir.
+
+## Yedek ve başka hesaba geçiş
+
+Sağ üstteki kutu simgesi:
+
+- **Yedek al:** bütün günlük tek bir ZIP dosyası olarak iner (`2026-12-29.json`, `tahta.json`, `foto-…` ve her programda okunan `gunluk.txt`).
+- **Yedekten geri yükle:** cihazdaki yazıyı silmez. Aynı günleri atlar, farklı olanın altına “(Yedekten)” diye ekler. Drive'daki `Günlük` klasörünün ZIP olarak indirilmiş hali de yüklenir.
+- **Başka hesaba geç:** önce eski hesaptaki her şeyi cihaza alır, sonra yeni hesabı seçtirip hepsini oraya yükler. Eski hesaptaki kopya silinmez. Bütün cihazlarda ayrı ayrı yapılır.
+
+Hangi Google hesabıyla yazdığın ile istemci kimliğini açan hesap ayrı olabilir. İstemci kimliğini açan hesap kapanırsa yeni bir kimlik alıp `config.js` içine yaz; uygulama değişikliği anlar ve cihazdaki her şeyi yeniden yükler.
 
 ## Kullanım
 
@@ -48,4 +58,4 @@ Adresi Chrome'da aç, sağ üstteki **Uygulamayı kur**'a dokun (görünmüyorsa
 
 ## Dosyalar
 
-`core.js` eşitleme ve birleştirme kuralları (testleri `test/` içinde), `store.js` cihaz deposu, `drive.js` Google Drive, `sheet.js` çizim motoru (kalem alanı ve tahta), `tool.js` seçili kalem ayarları, `toolbar.js` araç çubuğu, `pageitems.js` sayfadaki fotoğraf ve çıkartmalar, `frame.js` seçim çerçevesi, `motion.js` kısa animasyonlar, `photos.js` fotoğraf küçültme ve indirme, `stickers.js` çıkartma çizimleri, `app.js` ekranlar.
+`core.js` eşitleme ve birleştirme kuralları (testleri `test/` içinde), `store.js` cihaz deposu, `drive.js` Google Drive, `backup.js` ve `zip.js` yedek dosyası, `sheet.js` çizim motoru (kalem alanı ve tahta), `tool.js` seçili kalem ayarları, `toolbar.js` araç çubuğu, `pageitems.js` sayfadaki fotoğraf ve çıkartmalar, `frame.js` seçim çerçevesi, `motion.js` kısa animasyonlar, `photos.js` fotoğraf küçültme ve indirme, `stickers.js` çıkartma çizimleri, `app.js` ekranlar.

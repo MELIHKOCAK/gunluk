@@ -17,28 +17,33 @@ export async function add(file) {
   const encode = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.82));
   let blob = await encode('image/webp');
   if (blob.type !== 'image/webp' && file.type !== 'image/png') blob = await encode('image/jpeg');
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
-  const foto = [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const foto = await nameOf(await blob.arrayBuffer());
   if (!await store.getPhoto(foto)) await store.addPhoto(foto, blob, false);
   return { foto, a: Math.round(canvas.height / canvas.width * 1000) / 1000 };
 }
 
+export async function nameOf(bytes) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 const urls = new Map();
 
-async function load(id) {
+// Cihazdaki fotoğraf; yoksa Drive'dan iner ve cihazda kalır.
+export async function fetch(id) {
   let blob = await store.getPhoto(id);
   if (!blob) {
     blob = await drive.getPhoto(id);
     await store.addPhoto(id, blob, true);
   }
-  return URL.createObjectURL(blob);
+  return blob;
 }
 
 // Fotoğraf yalnızca ekrana gelince indirilir ve belleğe alınır.
 export function url(item) {
   if (!item.foto) return Promise.resolve(stickerUrl(item.cikartma));
   if (!urls.has(item.foto)) {
-    const wait = load(item.foto);
+    const wait = fetch(item.foto).then((blob) => URL.createObjectURL(blob));
     urls.set(item.foto, wait);
     wait.catch(() => urls.delete(item.foto)); // sonraki eşitlemede yeniden denensin
   }

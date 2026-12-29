@@ -53,6 +53,19 @@ export const update = (date, change) => tx('readwrite', (gunler, cizimler, done)
 
 export const addPhoto = (id, blob, sent) => tx('readwrite', (_, __, ___, fotolar) => fotolar.put({ id, blob, sent }));
 
+// Başka bir Drive hesabına geçildi: her şey yeniden gönderilecek sayılır. there: orada zaten duran fotoğraflar.
+export const restart = (there) => tx('readwrite', (gunler, _, __, fotolar) => {
+  const each = (from, change) => {
+    from.openCursor().onsuccess = ({ target: { result: at } }) => {
+      if (!at) return;
+      change(at);
+      at.continue();
+    };
+  };
+  each(gunler, (at) => at.update({ ...at.value, dirty: true, base: null, fileId: null }));
+  each(fotolar, (at) => { if (at.value.sent !== there.has(at.key)) at.update({ ...at.value, sent: there.has(at.key) }); });
+});
+
 const photo = (id) => tx('readonly', (_, __, done, fotolar) => { fotolar.get(id).onsuccess = (e) => done(e.target.result); });
 export const getPhoto = async (id) => (await photo(id))?.blob;
 

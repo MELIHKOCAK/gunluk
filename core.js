@@ -109,16 +109,16 @@ export const blank = (date) => ({ date, mood: null, text: '', strokes: [], items
 
 export const isEmpty = (r) => !r.mood && !r.text.trim() && !r.strokes.length && !r.items.length;
 
-function mergeText(a, b) {
+function mergeText(a, b, from) {
   if (a.includes(b)) return a;
   if (b.includes(a)) return b;
-  return `${a}\n\n(Diğer cihazdan)\n${b}`;
+  return `${a}\n\n(${from})\n${b}`;
 }
 
-export function mergeEntries(mine, other) {
+export function mergeEntries(mine, other, from = 'Diğer cihazdan') {
   const known = new Set(mine.strokes.map((s) => JSON.stringify(s)));
   const ids = new Set(mine.items.map((i) => i.id));
-  const text = mergeText(mine.text, other.text);
+  const text = mergeText(mine.text, other.text, from);
   const below = text === mine.text || text === other.text ? 0 : mine.text.split('\n').length + 2;
   return {
     mood: mine.mood ?? other.mood,
@@ -137,7 +137,13 @@ export const applyEdit = (r, seenRev, content) => ({
   rev: r.rev + 1,
 });
 
-const serialize = ({ date, mood, text, style, items, strokes }) => JSON.stringify({ date, mood, text, style, items, strokes });
+export const serialize = ({ date, mood, text, style, items, strokes }) => JSON.stringify({ date, mood, text, style, items, strokes });
+
+// Yedekten dönen gün. Cihazdaki yazı silinmez; içerik zaten aynıysa kayda dokunulmaz.
+export function restore(r, saved) {
+  const next = { ...r, ...mergeEntries(r, saved, 'Yedekten') };
+  return serialize(next) === serialize(r) ? r : { ...next, dirty: true, rev: r.rev + 1 };
+}
 
 const isColor = (c) => /^#[0-9a-f]{6}$/i.test(c);
 

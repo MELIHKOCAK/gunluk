@@ -36,6 +36,7 @@
       <symbol id="i-cikartma" viewBox="0 0 24 24"><path d="M12.500 20.500C2 20.500 2 3.500 12 3.500C18 3.500 20.500 7.500 20.500 12.500ZM12.500 20.500C12.500 14 14 12.500 20.500 12.500M9 9V10M15 8.500V9.500"/></symbol>
       <symbol id="i-sayfa" viewBox="0 0 24 24"><path d="M5 3.500H19V20.500H5ZM8 8H16M8 12H16M8 16H13"/></symbol>
       <symbol id="i-kes" viewBox="0 0 24 24"><path stroke-dasharray="3.500 3" d="M4 4H20V20H4Z"/><path d="M12 8V16M8 12H16"/></symbol>
+      <symbol id="i-yedek" viewBox="0 0 24 24"><path d="M3.500 4.500H20.500V9H3.500ZM5 9V20H19V9M12 11.500V17M9.500 14.700L12 17.200L14.500 14.700"/></symbol>
       <symbol id="i-cizgi" viewBox="0 0 24 24"><path d="M4 20L20 4"/></symbol>
       <symbol id="i-ok" viewBox="0 0 24 24"><path d="M4 20L20 4M11 4.500L20 4L19.500 13"/></symbol>
       <symbol id="i-daire" viewBox="0 0 24 24"><path d="M12.500 3.500C24 4 23 20.500 12 20.500C1 20.500 1.500 3.500 13 3.700"/></symbol>
@@ -49,6 +50,7 @@
     <span class="ad">Günlük</span>
     <button id="kur" type="button" hidden>Uygulamayı kur</button>
     <button id="durum" type="button" disabled></button>
+    <button id="ayar" type="button" popovertarget="yedek" aria-label="Yedek ve hesap"><svg class="simge" aria-hidden="true"><use href="#i-yedek"/></svg></button>
   </header>
   <p id="uyari" role="alert" hidden></p>
 
@@ -131,5 +133,18 @@
   </nav>
 
   <div id="panel" popover></div>
+
+  <div id="yedek" popover role="dialog" aria-label="Yedek ve hesap">
+    <p>Yazılar, çizimler ve fotoğraflar tek dosyada.</p>
+    <button type="button" id="yedek-al">Yedek al</button>
+    <button type="button" id="yedek-yukle">Yedekten geri yükle</button>
+    <input id="yedek-sec" type="file" accept=".zip,application/zip" hidden>
+    <p id="yedek-son"></p>
+    <div id="hesap" hidden>
+      <p id="hesap-durum"></p>
+      <button type="button" id="hesap-degistir"></button>
+    </div>
+    <p id="yedek-not" role="status"></p>
+  </div>
 </body>
 </html>
