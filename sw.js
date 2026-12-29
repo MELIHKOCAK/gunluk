@@ -1,8 +1,8 @@
 // Dosyalardan biri değişince VERSION da değişmeli; npm test doğru değeri söyler.
-const VERSION = '7a1335d68d6e';
+const VERSION = 'bfc5726574b6';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'core.js', 'store.js', 'drive.js', 'config.js',
-  'sheet.js', 'tool.js', 'toolbar.js', 'frame.js', 'pageitems.js', 'photos.js', 'stickers.js',
+  'sheet.js', 'tool.js', 'toolbar.js', 'frame.js', 'motion.js', 'pageitems.js', 'photos.js', 'stickers.js',
   'excalifont.woff', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest',
 ];
 

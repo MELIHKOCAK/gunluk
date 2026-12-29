@@ -2,13 +2,15 @@ import { MOODS, applyEdit, blank, dateKey, matches, monthGrid, shiftAnchors, syn
 import * as store from './store.js';
 import * as drive from './drive.js';
 import * as frame from './frame.js';
+import { play, still } from './motion.js';
 import * as photos from './photos.js';
 import { pageItems } from './pageitems.js';
-import { sheet } from './sheet.js';
+import { pitch, sheet } from './sheet.js';
 import { setTool, tool } from './tool.js';
 import { icon, toolbar } from './toolbar.js';
 
 const $ = (id) => document.getElementById(id);
+const main = document.querySelector('main'); // kayan tek yer; çubuklar ve belge yerinde durur
 const toDate = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
 const today = () => dateKey(new Date());
 const say = (key, options) => toDate(key).toLocaleDateString('tr-TR', options);
@@ -35,7 +37,7 @@ let patch = null;     // henüz depoya yazılmamış değişiklik
 let writing = null;   // süren yazma işi
 
 const drawing = sheet($('tuval'), { onChange: edit });
-const board = sheet($('tahta-tuval'), { infinite: true, onChange: edit, onPick: pick, onCut: cutToDay, onView: frame.place, image: picture });
+const board = sheet($('tahta-tuval'), { infinite: true, onChange: edit, onPick: pick, onCut: cutToDay, onView: showZoom, image: picture });
 const page = pageItems({
   page: $('gun'), text: $('yazi'), mirror: $('ayna'), canvas: $('tuval'),
   get: () => (open && open.date !== BOARD ? open.items : []),
@@ -53,6 +55,12 @@ function showLook() {
   $('gun').style.setProperty('--kagit', now.kagit);
   $('yazi').style.color = now.yazi;
   drawing.setStyle(now);
+}
+
+function showZoom({ k }) {
+  frame.place();
+  const text = `%${Math.round(k * 100)}`;
+  if ($('yakinlik').textContent !== text) $('yakinlik').textContent = text;
 }
 
 function edit(change) {
@@ -92,8 +100,51 @@ async function flush() {
 
 function fitText() {
   if (CSS.supports('field-sizing', 'content')) return;
+  const at = main.scrollTop;
   $('yazi').style.height = 'auto';
   $('yazi').style.height = `${$('yazi').scrollHeight}px`;
+  main.scrollTop = at; // yazı bir an kısalınca sayfa sıçramasın
+}
+
+/* Yazı boyutu: satır aralığı sayfanın genişliğinden, katı bu cihazdaki seçimden gelir. */
+
+let size = Number(localStorage.getItem('yazi-boyu')) || 1;
+
+function ruleLines() {
+  const width = $('gun').clientWidth;
+  if (width) $('gun').style.setProperty('--satir', `${Math.round(pitch(width) * size * devicePixelRatio) / devicePixelRatio}px`);
+}
+new ResizeObserver(() => { ruleLines(); fitText(); }).observe(main);
+
+// y: ekranda yerinde kalacak nokta
+function setSize(next, y = innerHeight / 2) {
+  next = Math.min(2, Math.max(0.8, Math.round(next * 20) / 20));
+  if (next === size) return;
+  const box = $('yazi').getBoundingClientRect(), part = Math.min(1, Math.max(0, (y - box.top) / box.height));
+  size = next;
+  localStorage.setItem('yazi-boyu', size);
+  ruleLines();
+  fitText();
+  const now = $('yazi').getBoundingClientRect();
+  main.scrollTop += now.top + now.height * part - (box.top + box.height * part);
+}
+
+let pinch = null;
+$('gun').addEventListener('touchstart', (e) => {
+  pinch = null;
+  if (e.touches.length !== 2 || e.defaultPrevented || !e.cancelable) return;
+  e.preventDefault(); // tarayıcı kaydırmasın, iki parmağı biz izleyeceğiz
+  pinch = { ...spread(e), size, text: !$('tuval').contains(e.target) };
+}, { passive: false });
+$('gun').addEventListener('touchmove', (e) => {
+  if (!pinch || e.touches.length !== 2) return;
+  const { d, y } = spread(e);
+  main.scrollTop += pinch.y - y;
+  pinch.y = y;
+  if (pinch.text) setSize(pinch.size * d / pinch.d, y);
+}, { passive: true });
+function spread({ touches: [a, b] }) {
+  return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, y: (a.clientY + b.clientY) / 2 };
 }
 
 function showMood() {
@@ -114,7 +165,7 @@ function show(r) {
     if (!same && !board.placed) {
       board.placed = true;
       const seen = JSON.parse(localStorage.getItem('tahta-gorunum'));
-      if (seen) Object.assign(board.view, seen); else requestAnimationFrame(board.showAll);
+      if (seen) Object.assign(board.view, seen); else requestAnimationFrame(() => board.showAll());
     }
     return;
   }
@@ -204,7 +255,7 @@ function addToDay(content, width) {
   const at = $('gun').getBoundingClientRect(), step = (open.items.length % 5) * 18;
   const item = { id: newId(), ...content, ...page.fromScreen({ x: at.width / 2 + step, y: innerHeight * 0.4 - at.top + step, w: width, r: 0 }) };
   edit({ items: [...open.items, item] });
-  page.render();
+  page.render(item.id);
   page.select(item.id);
 }
 
@@ -240,17 +291,17 @@ async function addPhoto(file) {
   try { content = await photos.add(file); } catch (e) { return warn(`${e.message}.`); }
   if (open.date === BOARD) return addToBoard(content, Math.min(380, $('tahta-tuval').clientWidth * 0.7));
   // Fotoğraf imlecin olduğu yere girer, altına yazmaya devam edilsin diye yeri boş satırla açılır.
-  const box = $('yazi'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize), line = parseFloat(getComputedStyle(box).lineHeight);
-  const w = Math.min(20 * rem, 18 * rem / content.a, $('gun').clientWidth * 0.86), gap = Math.ceil(w * content.a / line) + 1;
+  const box = $('yazi'), line = parseFloat(getComputedStyle(box).lineHeight), unit = line / 2.25;
+  const w = Math.min(20 * unit, 18 * unit / content.a, $('gun').clientWidth * 0.86), gap = Math.ceil(w * content.a / line) + 1;
   const end = box.value.indexOf('\n', box.selectionStart), at = end < 0 ? box.value.length : end;
   const head = box.value.slice(0, at), text = `${head}${head && !head.endsWith('\n') ? '\n' : ''}`;
   const p = text.split('\n').length - 1, next = `${text}${'\n'.repeat(gap)}${box.value.slice(at)}`;
-  const item = { id: newId(), ...content, p, x: 0.5, y: Math.round((w * content.a / 2 / line + 0.3) * 1000) / 1000, w: Math.round(w / rem * 1000) / 1000, r: 0 };
+  const item = { id: newId(), ...content, p, x: 0.5, y: Math.round((w * content.a / 2 / line + 0.3) * 1000) / 1000, w: Math.round(w / unit * 1000) / 1000, r: 0 };
   edit({ items: [...shiftAnchors(open.items, open.text, next), item], text: next });
   box.value = next;
   box.setSelectionRange(text.length + gap, text.length + gap);
   fitText();
-  page.render();
+  page.render(item.id);
 }
 
 toolbar({
@@ -261,12 +312,14 @@ toolbar({
     edit({ style });
     showLook();
   },
+  textSize: (change) => setSize(size + change),
   addSticker,
   photo: addPhoto,
   undo: () => (open.date === BOARD ? board : drawing).undo(),
-  showAll: board.showAll,
+  showAll: () => board.showAll(true),
+  zoom: board.zoom,
   fromBoard() { setTool({ name: 'kes' }); location.hash = BOARD; },
-  pen() { showPen(true); $('tuval').scrollIntoView({ block: 'center' }); },
+  pen() { showPen(true); $('tuval').scrollIntoView({ block: 'center' }); play($('kalem'), { opacity: [0, 1] }, 240); },
 });
 document.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.target.matches('textarea, input')) return;
@@ -286,7 +339,11 @@ for (const [mood, name] of Object.entries(MOODS)) {
   b.type = 'button';
   b.dataset.duygu = mood;
   b.append(face(mood), name);
-  b.onclick = () => { edit({ mood: open.mood === mood ? null : mood }); showMood(); };
+  b.onclick = () => {
+    edit({ mood: open.mood === mood ? null : mood });
+    showMood();
+    if (open.mood) play(b.firstChild, { scale: [1, 1.2, 0.96, 1] }, 320);
+  };
   $('duygular').append(b);
 }
 
@@ -301,14 +358,16 @@ $('yazi').addEventListener('input', () => {
 
 let month = null;
 
-async function showMonth() {
+// fresh: kullanıcı aya yeni geldi, işaretler sırayla çizilir; eşitleme yenilerken oynamaz.
+async function showMonth(fresh) {
   const { y, m } = month;
   const grid = monthGrid(y, m);
   const known = new Map((await store.days(dateKey(new Date(y, m, 1)), grid.at(-1))).map((d) => [d.date, d]));
   const now = today();
   $('ay').textContent = new Date(y, m, 1).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
   $('sonraki-ay').disabled = grid.at(-1) >= now;
-  $('gunler').replaceChildren(...grid.map((date) => {
+  $('gunler').classList.toggle('taze', Boolean(fresh));
+  $('gunler').replaceChildren(...grid.map((date, i) => {
     if (!date || date > now) {
       const span = document.createElement('span');
       if (date) span.textContent = Number(date.slice(8));
@@ -323,6 +382,7 @@ async function showMonth() {
     let label = say(date, LONG);
     if (day?.mood) {
       a.className = `iz ${day.mood}`;
+      a.style.setProperty('--sira', i);
       a.append(face(day.mood));
       label += `, ${MOODS[day.mood]}`;
     } else if (day?.text.trim() || day?.drawn) {
@@ -338,7 +398,8 @@ async function showMonth() {
 function moveMonth(n) {
   const d = new Date(month.y, month.m + n, 1);
   month = { y: d.getFullYear(), m: d.getMonth() };
-  showMonth();
+  showMonth(true);
+  play($('gunler'), { opacity: [0, 1], transform: [`translateX(${n * 2}rem)`, 'none'] }, 220);
 }
 $('onceki-ay').onclick = () => moveMonth(-1);
 $('sonraki-ay').onclick = () => moveMonth(1);
@@ -357,6 +418,7 @@ function showResults() {
   const query = $('aranan').value.trim();
   const found = query && pool ? pool.filter((d) => matches(d, query)).reverse() : [];
   $('sonuc-sayisi').textContent = !query ? 'Yazdığın bir kelimeyi yaz, geçtiği günler çıksın.'
+    : !pool ? 'Günler açılıyor…'
     : !found.length ? `“${query}” hiçbir günde geçmiyor.`
     : found.length > 100 ? `${found.length} gün bulundu, son 100 gün gösteriliyor.` : `${found.length} gün bulundu.`;
   $('sonuclar').replaceChildren(...found.slice(0, 100).map((d) => {
@@ -369,6 +431,12 @@ function showResults() {
     li.append(a);
     return li;
   }));
+}
+async function openPool() {
+  const days = await store.days('0', '9999');
+  if (route().view !== 'ara') return;
+  pool = days;
+  showResults();
 }
 let typing = 0;
 $('aranan').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(showResults, 120); });
@@ -452,35 +520,111 @@ function saveView() {
   if (board.placed) localStorage.setItem('tahta-gorunum', JSON.stringify(board.view));
 }
 
+const ORDER = ['gun', 'takvim', BOARD, 'ara'];
+let place = null; // ekrandaki bölüm ve gün
+let slide = null; // gelen sayfanın süren kayması
+main.addEventListener('pointerdown', () => slide?.finish(), true); // çizgi, kayan sayfada yanlış yere düşmesin
+
+// Gidilen yönden yeni sayfa kayarak gelir, eskisinin görüntüsü öbür yana gider; çubuklar yerinde durur.
 async function navigate() {
-  const { view, date } = route();
+  const to = route(), from = place;
+  if (from?.view === to.view && from.date === to.date) return enter(to);
+  place = to;
   saveView();
   frame.hide();
+  const arrive = async () => { await enter(to); main.scrollTop = 0; land(); };
+  if (!from || still() || document.hidden) return arrive();
+  const days = from.view === 'gun' && to.view === 'gun', root = document.documentElement;
+  const side = (days ? to.date > from.date : ORDER.indexOf(to.view) > ORDER.indexOf(from.view)) ? 1 : -1, way = days ? 'min(100%, 50rem)' : '3rem';
+  const swap = async () => {
+    await arrive();
+    root.classList.remove('gecis'); // yalnızca giden sayfa resme dönüşür; gelen canlıdır, kayarken de dokunulabilir
+    slide = play($(to.view), { opacity: [0, 1], transform: [`translateX(calc(${side} * ${way}))`, 'none'] }, 260);
+  };
+  if (!document.startViewTransition) return swap();
+  root.classList.add('gecis');
+  root.style.setProperty('--yon', side);
+  root.style.setProperty('--yol', way);
+  const change = document.startViewTransition(swap);
+  change.ready.catch(() => {}); // yeni geçiş eskisini kesebilir
+  change.finished.catch(() => {});
+  await change.updateCallbackDone;
+}
+
+async function enter({ view, date }) {
   if (view === BOARD) await openRecord(BOARD);
   if (view === 'gun') await showDay(date);
   if (view === 'takvim') {
     const d = new Date();
     month ??= { y: d.getFullYear(), m: d.getMonth() };
-    await showMonth();
+    await showMonth(true);
   }
-  pool = view === 'ara' ? await store.days('0', '9999') : null;
+  pool = null;
   if (route().view !== view) return;
   for (const id of ['gun', 'takvim', 'tahta', 'ara']) $(id).hidden = id !== view;
   document.body.classList.toggle('tahta-acik', view === BOARD);
-  if (view === 'gun' || view === BOARD) $(`${view}-cubuk`).append($('cubuk'));
+  $('cubuk').hidden = view === 'takvim' || view === 'ara';
+  ruleLines();
   if (view === 'gun' && ['el', 'kes'].includes(tool.name)) setTool({ name: 'kalem' });
-  if (view === 'gun') land();
-  if (view === 'ara') { showResults(); $('aranan').focus(); }
+  if (view === 'ara') { showResults(); $('aranan').focus(); openPool(); }
   const current = view === 'gun' ? (date === today() ? '#' : null) : `#${view}`;
   for (const a of document.querySelectorAll('nav a')) {
     if (a.getAttribute('href') === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
 }
 
+/* Ekran klavyesi: açıkken alt menü ve kalem araçları yerini yazıya bırakır. */
+
+let full = [0, 0]; // klavye kapalıyken ekranın genişliği ve yüksekliği
+
+function fitScreen() {
+  const { height, scale } = visualViewport, over = scale === 1 && innerHeight - height > 100; // iPhone'da klavye sayfayı küçültmez, üstüne biner
+  if (full[0] !== innerWidth) full = [innerWidth, 0];
+  full[1] = Math.max(full[1], innerHeight);
+  document.body.style.height = over ? `${height}px` : '';
+  if (over) scrollTo(0, 0);
+  const writes = document.activeElement?.matches('textarea, [type=search]') && matchMedia('(pointer: coarse)').matches;
+  document.body.classList.toggle('klavye', Boolean(writes && (over || full[1] - innerHeight > 100)));
+}
+visualViewport.addEventListener('resize', fitScreen);
+document.addEventListener('focusin', fitScreen);
+document.addEventListener('focusout', fitScreen);
+fitScreen();
+
+/* Cihaza kurma ve güncelleme */
+
+let invite = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; $('kur').hidden = false; });
+addEventListener('appinstalled', () => { $('kur').hidden = true; });
+if (navigator.standalone === false) $('kur').hidden = false; // iPhone ve iPad kurulum penceresi açtırmaz, yolu biz söyleriz
+$('kur').onclick = () => {
+  if (!invite) return warn('Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun.');
+  $('kur').hidden = true;
+  invite.prompt();
+  invite = null;
+};
+
+let renewed = false; // yeni sürüm indi, sayfa hâlâ eski
+async function renew() {
+  while (writing) await writing;
+  if (!patch) location.reload();
+}
+async function watchVersion() {
+  const reg = await navigator.serviceWorker.register('sw.js');
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reg.update().catch(() => {}); // çevrimdışıysa sonra bakar
+    else if (renewed) renew();
+  });
+}
+navigator.serviceWorker?.addEventListener('controllerchange', () => {
+  renewed = true;
+  if (!navigator.userActivation?.hasBeenActive) renew(); // yazmaya başlandıysa uygulamadan çıkılmasını bekle
+});
+
 async function start() {
   await navigate();
   showStatus();
-  addEventListener('hashchange', () => { scrollTo(0, 0); navigate(); });
+  addEventListener('hashchange', navigate);
   addEventListener('online', runSync);
   addEventListener('offline', showStatus);
   document.addEventListener('visibilitychange', () => {
@@ -491,13 +635,13 @@ async function start() {
     runSync();
   });
   navigator.storage?.persist?.();
-  if (location.hostname !== 'localhost') navigator.serviceWorker?.register('sw.js');
+  if (location.hostname !== 'localhost' && navigator.serviceWorker) watchVersion().catch(console.error);
   if (drive.configured) drive.load().catch(() => {});
   runSync();
 }
 
 // Aynı anda tek pencere yazar; yeni açılan devralır, eskisi durur.
 navigator.locks.request('gunluk', { steal: true }, () => { start(); return new Promise(() => {}); }).catch(() => {
-  document.querySelector('main').inert = true;
+  main.inert = true;
   warn('Günlük başka bir pencerede açıldı. Buradan sürdürmek için sayfayı yenile.');
 });

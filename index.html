@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#34437f">
@@ -47,6 +47,7 @@
 
   <header>
     <span class="ad">Günlük</span>
+    <button id="kur" type="button" hidden>Uygulamayı kur</button>
     <button id="durum" type="button" disabled></button>
   </header>
   <p id="uyari" role="alert" hidden></p>
@@ -67,15 +68,18 @@
       <div id="kalem" hidden>
         <canvas id="tuval" role="img" aria-label="El yazısı alanı"></canvas>
       </div>
-      <div class="cubuk-yeri" id="gun-cubuk"></div>
     </section>
 
     <section id="tahta" hidden>
       <h1 class="gizli">Tahta</h1>
       <div class="tahta-alan"><canvas id="tahta-tuval" role="img" aria-label="Sonsuz tahta"></canvas>
         <p id="kes-ipucu" role="status">Güne eklemek istediğin çizimi kutu içine al. <button type="button" id="kes-vazgec">Vazgeç</button></p>
+        <div class="yakinlastirma" role="group" aria-label="Yakınlık">
+          <button type="button" id="uzaklastir" aria-label="Uzaklaştır">−</button>
+          <button type="button" id="yakinlik" title="Gerçek boyuta dön">%100</button>
+          <button type="button" id="yakinlastir" aria-label="Yakınlaştır">+</button>
+        </div>
       </div>
-      <div class="cubuk-yeri" id="tahta-cubuk"></div>
     </section>
 
     <section id="takvim" class="kagit" hidden>
@@ -95,13 +99,6 @@
       <ul id="sonuclar"></ul>
     </section>
   </main>
-
-  <nav aria-label="Bölümler">
-    <a href="#">Bugün</a>
-    <a href="#takvim">Takvim</a>
-    <a href="#tahta">Tahta</a>
-    <a href="#ara">Ara</a>
-  </nav>
 
   <div id="cubuk" class="cubuk">
     <div id="kalem-araclari" class="araclar" role="group" aria-label="Kalem araçları">
@@ -125,6 +122,14 @@
     </div>
     <input id="foto-sec" type="file" accept="image/*" multiple hidden>
   </div>
+
+  <nav aria-label="Bölümler">
+    <a href="#">Bugün</a>
+    <a href="#takvim">Takvim</a>
+    <a href="#tahta">Tahta</a>
+    <a href="#ara">Ara</a>
+  </nav>
+
   <div id="panel" popover></div>
 </body>
 </html>

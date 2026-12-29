@@ -66,7 +66,7 @@ const line = (width, dash = '') => {
 
 const current = () => (['vurgu', 'silgi'].includes(tool.name) ? tool.name : 'kalem');
 
-// actions: { board(), style(), setStyle(), addSticker(), photo(), undo(), showAll(), pen(), fromBoard() }
+// actions: { board(), style(), setStyle(), textSize(), addSticker(), photo(), undo(), showAll(), zoom(), pen(), fromBoard() }
 export function toolbar(actions) {
   const panel = $('panel');
   let open = null;
@@ -113,6 +113,10 @@ export function toolbar(actions) {
         })),
         swatches('Kâğıt rengi', PAPERS, now.kagit, (kagit) => set({ kagit })),
         !actions.board() && swatches('Yazı rengi', INKS, now.yazi, (yazi) => set({ yazi })),
+        !actions.board() && group('Yazı boyutu', 'secenekler', [
+          button('Yazıyı küçült', ['A−'], null, () => actions.textSize(-0.1)),
+          button('Yazıyı büyüt', ['A+'], null, () => actions.textSize(0.1)),
+        ]),
       ].filter(Boolean);
     },
   };
@@ -123,6 +127,14 @@ export function toolbar(actions) {
     panel.querySelectorAll('button')[at]?.focus();
   }
 
+  // Panel araç çubuğunun hemen üstünde durur; klavye kapanıp çubuk yer değiştirince de.
+  const place = () => {
+    const top = $('cubuk').getBoundingClientRect().top;
+    panel.style.bottom = `${innerHeight - top + 8}px`;
+    panel.style.maxHeight = `${top - 24}px`;
+  };
+  new ResizeObserver(place).observe(document.querySelector('main'));
+
   let was = null;
   for (const b of document.querySelectorAll('[data-panel]')) {
     b.addEventListener('pointerdown', () => { was = panel.matches(':popover-open') ? open : null; });
@@ -131,6 +143,7 @@ export function toolbar(actions) {
       if (was === b.dataset.panel) { was = null; return; } // ikinci dokunuş kapatır
       open = b.dataset.panel;
       fill();
+      place();
       panel.showPopover();
     });
   }
@@ -138,6 +151,9 @@ export function toolbar(actions) {
   $('parmak').onclick = () => setTool({ finger: !tool.finger });
   $('geri-al').onclick = actions.undo;
   $('ortala').onclick = actions.showAll;
+  $('uzaklastir').onclick = () => actions.zoom(1 / 1.3);
+  $('yakinlastir').onclick = () => actions.zoom(1.3);
+  $('yakinlik').onclick = () => actions.zoom();
   $('kes-vazgec').onclick = () => setTool({ name: 'kalem' });
   $('foto-ekle').onclick = () => $('foto-sec').click();
   $('foto-sec').onchange = async () => {

@@ -2,8 +2,15 @@
   "name": "Günlük",
   "short_name": "Günlük",
   "lang": "tr",
+  "id": "./",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "shortcuts": [
+    { "name": "Tahta", "url": "./#tahta", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ara", "url": "./#ara", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
   "background_color": "#34437f",
   "theme_color": "#34437f",
   "icons": [

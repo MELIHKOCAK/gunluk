@@ -22,13 +22,18 @@ Ardından <http://localhost:8123>. Bu adreste yazılanlar, Drive bağlanana kada
 
 İstemci kimliği gizli değildir. Uygulama yalnızca kendi oluşturduğu dosyaları görebilir (`drive.file` izni).
 
+## Telefona ve tablete kurmak
+
+Adresi Chrome'da aç, sağ üstteki **Uygulamayı kur**'a dokun (görünmüyorsa Chrome menüsünde **Ana ekrana ekle**). iPhone ve iPad'de Safari'de **Paylaş > Ana Ekrana Ekle**. Kurulunca kendi simgesiyle, adres çubuğu olmadan ve internetsiz açılır. Yeni sürüm kendiliğinden gelir; yazarken sayfa yenilenmez, uygulamadan çıkınca geçilir.
+
 ## Kullanım
 
+- **Yazı boyutu:** günlük sayfasında iki parmağı aç ya da kapat; bilgisayarda **Sayfa > Yazı boyutu**. Her cihaz kendi boyutunu hatırlar.
 - **Kalem alanı ve tahta:** kalem, vurgulayıcı, silgi, şekiller (çizgi, ok, daire, kare, üçgen), renk, boyut ve çizgi tipi. Shift basılıyken şekiller eşit kenarlı, çizgiler 45 derecelik olur.
 - **Fotoğraf ve çıkartma:** dokununca çerçeve çıkar. Ortasından taşınır, mavi köşeden büyütülüp döndürülür, kırmızı düğmeyle silinir. Tahtada önce **Seç** aracı gerekir.
-- **Tahta:** fare tekerleği kaydırır, Ctrl ve tekerlek yakınlaştırır; dokunmatikte iki parmak. **Tümü** her şeyi ekrana sığdırır.
+- **Tahta:** fare tekerleği kaydırır, Ctrl ve tekerlek yakınlaştırır; dokunmatikte iki parmak. Sağ alttaki **−** ve **+** da yakınlaştırır, yüzdeye dokununca %100 olur. **Tümü** her şeyi ekrana sığdırır.
 - **Güne ekle:** tahtadaki bir çizimi kutu içine al; saydam bir resim olarak son açtığın güne gelir. Günlük sayfasında **Çıkartma > Tahtadaki çizimimi ekle** ile de başlar. Tahtadaki çizim yerinde kalır, sonradan değişirse gündeki kopya değişmez.
-- **Parmak:** açıkken parmak çizer, kapalıyken kaydırır. Kalem ilk kez kullanılınca kendiliğinden kapanır.
+- **Parmak:** açıkken bir parmak çizer, iki parmak kaydırır; kapalıyken bir parmak da kaydırır. Kalem ilk kez kullanılınca kendiliğinden kapanır.
 - **Sayfa:** arka plan, kâğıt rengi ve yazı rengi. Yeni günler bu cihazda son seçilen görünümle açılır.
 
 ## Bilinmesi gerekenler
@@ -43,4 +48,4 @@ Ardından <http://localhost:8123>. Bu adreste yazılanlar, Drive bağlanana kada
 
 ## Dosyalar
 
-`core.js` eşitleme ve birleştirme kuralları (testleri `test/` içinde), `store.js` cihaz deposu, `drive.js` Google Drive, `sheet.js` çizim motoru (kalem alanı ve tahta), `tool.js` seçili kalem ayarları, `toolbar.js` araç çubuğu, `pageitems.js` sayfadaki fotoğraf ve çıkartmalar, `frame.js` seçim çerçevesi, `photos.js` fotoğraf küçültme ve indirme, `stickers.js` çıkartma çizimleri, `app.js` ekranlar.
+`core.js` eşitleme ve birleştirme kuralları (testleri `test/` içinde), `store.js` cihaz deposu, `drive.js` Google Drive, `sheet.js` çizim motoru (kalem alanı ve tahta), `tool.js` seçili kalem ayarları, `toolbar.js` araç çubuğu, `pageitems.js` sayfadaki fotoğraf ve çıkartmalar, `frame.js` seçim çerçevesi, `motion.js` kısa animasyonlar, `photos.js` fotoğraf küçültme ve indirme, `stickers.js` çıkartma çizimleri, `app.js` ekranlar.

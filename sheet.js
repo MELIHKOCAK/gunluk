@@ -1,4 +1,5 @@
 import { eraseStroke, hitsItem, pickInside, shapePoints } from './core.js';
+import { still } from './motion.js';
 import { tool, sawPen } from './tool.js';
 
 // Kalem alanı ile sonsuz tahta aynı motoru kullanır.
@@ -6,6 +7,15 @@ import { tool, sawPen } from './tool.js';
 const WIDTH = 1000, MIN_HEIGHT = 700, ROOM = 350, STEP = 50;
 const MAX_PIXELS = 8e6; // shortcut: çok büyük alanda çözünürlük düşer, gerekirse alan parçalara bölünür
 const MIN_ZOOM = 0.1, MAX_ZOOM = 6;
+const BUSY = 8000; // görünen çizgilerde bundan çok nokta varsa her karede baştan çizmek takılır
+const within = (k) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
+
+// Verilen genişlikteki sayfanın satır aralığı. Dar ekranda çizgilerin katı alınır:
+// tablette çizgiye yazılan el yazısı telefonda da çizgide kalır, yazı da okunur boyda olur.
+export function pitch(width) {
+  const lines = width < 480 ? 2 : width < 640 ? 1.5 : 1;
+  return Math.round(width * STEP / WIDTH * lines * devicePixelRatio) / devicePixelRatio;
+}
 
 // Değerler Xournal++'tan (ToolHandler.cpp, StrokeStyle.cpp), 595 noktalık sayfa 1000 birime ölçeklendi.
 const SIZES = {
@@ -70,6 +80,8 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
   let before = null, active = null, current = null, origin = null, box = null;
   let height = 0, floor = 0, frame = 0, lastPen = -1e4, travel = 0;
   let drawn = null, stale = true, zooming = 0; // drawn: tuvaldeki görüntünün yeri
+  let load = 0, shot = null; // son tam çizimdeki nokta sayısı, yakınlaştırırken esnetilen görüntü
+  let motion = 0, goal = null, trail = []; // süren animasyon, varacağı görünüm, parmağın son hareketleri
 
   /* Çizim */
 
@@ -94,11 +106,20 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
     ctx.fillStyle = style.kagit;
     ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     if (style.zemin === 'duz') return;
-    let step = STEP;
+    let step = infinite ? STEP : pitch(canvas.clientWidth) / view.k;
     while (step * view.k < 18) step *= 2; // uzaklaşınca çizgiler birbirine girmesin
     ctx.strokeStyle = ctx.fillStyle = style.zemin === 'noktali' ? '#9dbbd6' : '#c3def5';
     ctx.lineWidth = 1 / view.k;
-    const edge = 3 / view.k, left = Math.ceil((x0 - edge) / step) * step, top = Math.ceil((y0 - edge) / step) * step;
+    // Kaybolacak ara çizgiler birden değil, uzaklaştıkça solarak gider.
+    const faint = Math.min(1, (step * view.k - 18) / 9);
+    ctx.globalAlpha = faint;
+    if (faint > 0) pattern(step, x0, y0, x1, y1);
+    ctx.globalAlpha = 1;
+    if (faint < 1) pattern(step * 2, x0, y0, x1, y1);
+  }
+
+  function pattern(step, x0, y0, x1, y1) {
+    const edge = 3 / view.k, half = 0.5 / view.k, left = Math.ceil((x0 - edge) / step) * step, top = Math.ceil((y0 - edge) / step) * step;
     x1 += edge;
     y1 += edge;
     if (style.zemin === 'noktali') {
@@ -106,9 +127,10 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
       for (let y = top; y <= y1; y += step) for (let x = left; x <= x1; x += step) ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
       return;
     }
+    // Yarım piksel: çizgi, yazı alanındaki desenle aynı piksele otursun.
     ctx.beginPath();
-    for (let y = top; y <= y1; y += step) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
-    if (style.zemin === 'kareli') for (let x = left; x <= x1; x += step) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+    for (let y = top; y <= y1; y += step) { ctx.moveTo(x0, y - half); ctx.lineTo(x1, y - half); }
+    if (style.zemin === 'kareli') for (let x = left; x <= x1; x += step) { ctx.moveTo(x + half, y0); ctx.lineTo(x + half, y1); }
     ctx.stroke();
   }
 
@@ -121,16 +143,22 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
     const w = Math.round(width * ratio), h = Math.round(tall * ratio);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const z = view.k * ratio;
-    if (!stale && drawn?.z === z && drawn.w === w && drawn.h === h) slide(z, w, h);
-    else region(z, 0, 0, w, h);
+    const grown = shot ? z / shot.at.z : 1;
+    if (zooming && load > BUSY && drawn && grown > 0.3 && grown < 4) stretch(z, w, h);
+    else {
+      shot = null;
+      if (!stale && drawn?.z === z && drawn.w === w && drawn.h === h) slide(z, w, h);
+      else load = region(z, 0, 0, w, h);
+    }
     drawn = { x: view.x, y: view.y, z, w, h };
     stale = false;
     if (current) paint(current, build(current).runs);
-    onView?.();
+    onView?.(view);
   }
 
-  // Tuvalin verilen piksel bölgesini baştan çizer.
+  // Tuvalin verilen piksel bölgesini baştan çizer, çizdiği nokta sayısını döner.
   function region(z, px, py, pw, ph) {
+    let points = 0;
     const seen = [view.x + px / z, view.y + py / z, view.x + (px + pw) / z, view.y + (py + ph) / z];
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -148,11 +176,29 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
       for (const s of strokes) {
         if (Boolean(s.h) !== marker || !meets(geometry(s).box, seen)) continue;
         paint(s, zooming || s.w * z < 2 ? simple(s) : undefined);
+        points += s.p.length;
       }
     }
     ctx.restore();
     ctx.setTransform(z, 0, 0, z, -view.x * z, -view.y * z); // sonraki kalem hareketi için
     ctx.lineCap = ctx.lineJoin = 'round';
+    return points;
+  }
+
+  // Kalabalık tahtada yakınlaştırma: son net görüntü esnetilir, durunca (bkz. rough) baştan çizilir.
+  function stretch(z, w, h) {
+    if (!shot) {
+      shot = { at: drawn, image: document.createElement('canvas') };
+      shot.image.width = drawn.w;
+      shot.image.height = drawn.h;
+      shot.image.getContext('2d', { alpha: false }).drawImage(canvas, 0, 0);
+    }
+    const { at, image: old } = shot, grown = z / at.z;
+    ctx.setTransform(z, 0, 0, z, -view.x * z, -view.y * z);
+    paper([view.x, view.y, view.x + w / z, view.y + h / z]);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(old, (at.x - view.x) * z, (at.y - view.y) * z, old.width * grown, old.height * grown);
+    ctx.setTransform(z, 0, 0, z, -view.x * z, -view.y * z);
   }
 
   // Kaydırma: eldeki görüntü tam piksel kaydırılır, yalnızca açılan kenar çizilir.
@@ -277,6 +323,7 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
 
   function endStroke(keep) {
     active = null;
+    if (!keep && before) ({ strokes, items } = before);
     if (tool.name === 'kes') {
       const p = current.p;
       current = before = null;
@@ -294,16 +341,69 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
 
   /* Tahtada gezinme */
 
-  function zoomAt(x, y, factor) {
-    if (factor === 1) return nextFrame();
-    clearTimeout(zooming); // yakınlaştırırken sade çiz, durunca ayrıntıyı ekle
+  function rough() { // yakınlaştırırken sade çiz, durunca ayrıntıyı ekle
+    clearTimeout(zooming);
     zooming = setTimeout(() => { zooming = 0; redrawSoon(); }, 150);
-    redrawSoon();
-    const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.k * factor));
+    stale = true;
+  }
+  function zoomAt(x, y, factor) {
+    nextFrame();
+    if (factor === 1) return;
+    rough();
+    const k = within(view.k * factor);
     view.x += (x - box.left) * (1 / view.k - 1 / k);
     view.y += (y - box.top) * (1 / view.k - 1 / k);
     view.k = k;
   }
+
+  function stop() {
+    cancelAnimationFrame(motion);
+    motion = 0;
+    goal = null;
+  }
+  // step her karede görünümü ilerletir, bitince false döner.
+  function run(step) {
+    cancelAnimationFrame(motion);
+    const tick = (now) => {
+      const more = step(now);
+      cancelAnimationFrame(frame);
+      redraw();
+      motion = more ? requestAnimationFrame(tick) : 0;
+      if (!more) goal = null;
+    };
+    motion = requestAnimationFrame(tick);
+  }
+  function glide(to) {
+    const from = { ...view }, start = performance.now(), time = still() ? 1 : 220;
+    goal = to;
+    run((now) => {
+      const p = Math.min(1, Math.max(0, now - start) / time), ease = 1 - (1 - p) ** 3;
+      const k = from.k * (to.k / from.k) ** ease;
+      const part = to.k === from.k ? ease : (1 / from.k - 1 / k) / (1 / from.k - 1 / to.k); // odaktaki nokta yerinde kalsın
+      if (k !== view.k) rough();
+      Object.assign(view, { k, x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part });
+      return p < 1;
+    });
+  }
+  // Parmak kalkınca tahta son hızıyla biraz daha gider.
+  function fling(now) {
+    const recent = trail.filter(([t]) => now - t < 120), from = recent[0]?.[0], to = recent.at(-1)?.[0];
+    trail = [];
+    if (!(to > from) || now - to > 60) return; // parmak durup sonra kalktıysa tahta da dursun
+    const speed = (axis) => recent.reduce((s, m) => s + (m[0] > from ? m[axis] : 0), 0) / (to - from);
+    let vx = speed(1), vy = speed(2), last = performance.now();
+    if (Math.hypot(vx, vy) < 0.25) return;
+    run((t) => {
+      const dt = Math.min(32, Math.max(0, t - last)), slow = Math.exp(-dt / 300);
+      last = t;
+      view.x -= vx * dt / view.k;
+      view.y -= vy * dt / view.k;
+      vx *= slow;
+      vy *= slow;
+      return Math.hypot(vx, vy) > 0.03;
+    });
+  }
+
   function gesture(e) {
     const measure = () => {
       const t = [...touches.values()];
@@ -315,6 +415,7 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
     zoomAt(a.x, a.y, b.d / a.d);
     view.x -= (b.x - a.x) / view.k;
     view.y -= (b.y - a.y) / view.k;
+    trail.push([e.timeStamp, b.x - a.x, b.y - a.y]);
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -324,6 +425,12 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
     box = canvas.getBoundingClientRect();
     if (touch && !tool.finger && !infinite) return; // parmak sayfayı kaydırır
     canvas.setPointerCapture(e.pointerId);
+    stop();
+    trail = [];
+    if (touch && !infinite && touches.size) { // iki parmak sayfayı kaydırır, çizmez
+      if (touches.has(active)) endStroke(false);
+      return;
+    }
     const moving = infinite && (tool.name === 'el' || e.button === 1 || (touch && (!tool.finger || touches.size > 0 || active !== null)));
     if (touch || moving) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (moving) {
@@ -344,8 +451,9 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
   });
 
   const lift = (e) => {
-    touches.delete(e.pointerId);
+    const moved = touches.delete(e.pointerId);
     if (e.pointerId === active) endStroke(true);
+    else if (infinite && moved && !touches.size && e.pointerType === 'touch') fling(e.timeStamp);
   };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
@@ -354,18 +462,20 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
     canvas.addEventListener('mousedown', (e) => e.preventDefault()); // seçilen resim klavye odağını yitirmesin
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
+      stop();
       box = canvas.getBoundingClientRect();
       if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.004));
       else { view.x += e.deltaX / view.k; view.y += e.deltaY / view.k; nextFrame(); }
     }, { passive: false });
-  } else {
-    // Kalem yazarken ne kalem ne de avuç içi sayfayı kaydırsın.
-    canvas.addEventListener('touchstart', (e) => {
-      if (active !== null || e.timeStamp - lastPen < 1000) e.preventDefault();
-    }, { passive: false });
   }
+  // Kalem yazarken ne kalem ne de avuç içi sayfayı kaydırsın. Tahtada ise tarayıcı hızlı bir
+  // çizgiyi kaydırma sanıp hemen ardından düğmeye dokunuşu yutmasın.
+  canvas.addEventListener('touchstart', (e) => {
+    if (infinite || active !== null || e.timeStamp - lastPen < 1000) e.preventDefault();
+  }, { passive: false });
 
-  new ResizeObserver(redrawSoon).observe(canvas);
+  // Boyut değişince aynı karede çiz; yoksa eski görüntü bir kare esner.
+  new ResizeObserver(() => { stale = true; cancelAnimationFrame(frame); redraw(); }).observe(canvas);
 
   return {
     view, undo, changeItems, redrawSoon,
@@ -403,19 +513,28 @@ export function sheet(canvas, { infinite = false, onChange, onPick, onCut, onVie
     },
     // Ekrandan çıkınca çizgileri ve tuvali bellekten bırakır; kayıt depodadır.
     release() {
+      stop();
+      shot = drawn = null;
       strokes = [];
       items = [];
       history = [];
       canvas.width = canvas.height = 0;
     },
+    // Düğmeyle yakınlaştırma, ekranın ortasından. Kat verilmezse gerçek boyuta döner.
+    zoom(factor) {
+      const now = goal ?? view, k = within(factor ? now.k * factor : 1), part = (1 / now.k - 1 / k) / 2;
+      glide({ k, x: now.x + canvas.clientWidth * part, y: now.y + canvas.clientHeight * part });
+    },
     // Sonsuz alanda kaybolunca: her şeyi ekrana sığdır.
-    showAll() {
+    showAll(smooth) {
       const all = [...strokes.map((s) => geometry(s).box), ...items.map(itemBox)];
       const [x0, y0, x1, y1] = all.reduce((m, b) => [Math.min(m[0], b[0]), Math.min(m[1], b[1]), Math.max(m[2], b[2]), Math.max(m[3], b[3])], [Infinity, Infinity, -Infinity, -Infinity]);
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      view.k = all.length ? Math.min(1.5, Math.max(MIN_ZOOM, Math.min(w / (x1 - x0 + 80), h / (y1 - y0 + 80)))) : 1;
-      view.x = all.length ? (x0 + x1 - w / view.k) / 2 : 0;
-      view.y = all.length ? (y0 + y1 - h / view.k) / 2 : 0;
+      const k = all.length ? Math.min(1.5, Math.max(MIN_ZOOM, Math.min(w / (x1 - x0 + 80), h / (y1 - y0 + 80)))) : 1;
+      const to = { k, x: all.length ? (x0 + x1 - w / k) / 2 : 0, y: all.length ? (y0 + y1 - h / k) / 2 : 0 };
+      if (smooth) return glide(to);
+      stop();
+      Object.assign(view, to);
       redrawSoon();
     },
   };
