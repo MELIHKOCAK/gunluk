@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#34437f">
+  <title>Günlük</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preload" href="excalifont.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg hidden>
+    <defs>
+      <path id="yuz" d="M25 5C36 4 44 13 43.500 24.500C43 36 34 44 23 43.300C12 42.500 4 34 4.800 23C5.500 12 14 4.500 27 5.800"/>
+      <path id="gozler" d="M17 18.500V21.500M31 18V21"/>
+      <symbol id="yuz-mutlu" viewBox="0 0 48 48"><use href="#yuz"/><use href="#gozler"/><path d="M13.500 27C17 36.500 31 36.500 34.500 26.500"/></symbol>
+      <symbol id="yuz-huzurlu" viewBox="0 0 48 48"><use href="#yuz"/><path d="M12.500 19C14.500 22.500 18 22.500 20 19M28 19C30 22.500 33.500 22.500 35.500 18.500M17 29.500C20 33.500 28 33.500 31 29"/></symbol>
+      <symbol id="yuz-durgun" viewBox="0 0 48 48"><use href="#yuz"/><use href="#gozler"/><path d="M16 31.500C21 30.500 27 32 32 30.800"/></symbol>
+      <symbol id="yuz-uzgun" viewBox="0 0 48 48"><use href="#yuz"/><use href="#gozler"/><path d="M12.500 15.500L18.500 12.500M35.500 15L29.500 12.500M16 34.500C19 28 29 28 32 34"/></symbol>
+      <symbol id="yuz-kizgin" viewBox="0 0 48 48"><use href="#yuz"/><use href="#gozler"/><path d="M12 12L20 15.500M36 11.500L28 15.500M16.500 33.500C21 29.500 27 29.500 31.500 33"/></symbol>
+      <symbol id="i-kalem" viewBox="0 0 24 24"><path d="M4 20L5.500 14.500L16 4L20 8L9.500 18.500ZM13.500 6.500L17.500 10.500"/></symbol>
+      <symbol id="i-vurgu" viewBox="0 0 24 24"><path d="M9 12L15 4L20 8L14 15.500L9.500 16ZM9.500 16L7 18.500M4 21H20"/></symbol>
+      <symbol id="i-silgi" viewBox="0 0 24 24"><path d="M4 14L13 5L20 12L12 20H8ZM8.500 9.500L15.500 16.500M8 20H20"/></symbol>
+      <symbol id="i-el" viewBox="0 0 24 24"><path d="M5 3.500L19 11L12.500 12.500L10 19.500Z"/></symbol>
+      <symbol id="i-uc" viewBox="0 0 24 24"><path d="M4 6H20"/><path stroke-width="3" d="M4 12H20"/><path stroke-width="5" d="M4 18.500H20"/></symbol>
+      <symbol id="i-geri" viewBox="0 0 24 24"><path d="M9 5L4 10L9 15M4.500 10H14C22 10 22 20 13 19.500"/></symbol>
+      <symbol id="i-parmak" viewBox="0 0 24 24"><path d="M9 13V5C9 3 12 3 12 5V11L18 12.500C20 13 19.500 15 18.500 20H10.500L6 14.500C5 13 7 11.500 9 13.500"/></symbol>
+      <symbol id="i-ortala" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15M9 12H15M12 9V15"/></symbol>
+      <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 5H20V19H4ZM4 16L9 11L13 15L16 12.500L20 16M15.500 8.500V9"/></symbol>
+      <symbol id="i-cikartma" viewBox="0 0 24 24"><path d="M12.500 20.500C2 20.500 2 3.500 12 3.500C18 3.500 20.500 7.500 20.500 12.500ZM12.500 20.500C12.500 14 14 12.500 20.500 12.500M9 9V10M15 8.500V9.500"/></symbol>
+      <symbol id="i-sayfa" viewBox="0 0 24 24"><path d="M5 3.500H19V20.500H5ZM8 8H16M8 12H16M8 16H13"/></symbol>
+      <symbol id="i-kes" viewBox="0 0 24 24"><path stroke-dasharray="3.500 3" d="M4 4H20V20H4Z"/><path d="M12 8V16M8 12H16"/></symbol>
+      <symbol id="i-cizgi" viewBox="0 0 24 24"><path d="M4 20L20 4"/></symbol>
+      <symbol id="i-ok" viewBox="0 0 24 24"><path d="M4 20L20 4M11 4.500L20 4L19.500 13"/></symbol>
+      <symbol id="i-daire" viewBox="0 0 24 24"><path d="M12.500 3.500C24 4 23 20.500 12 20.500C1 20.500 1.500 3.500 13 3.700"/></symbol>
+      <symbol id="i-kare" viewBox="0 0 24 24"><path d="M4 4.500H20V19.500H4Z"/></symbol>
+      <symbol id="i-ucgen" viewBox="0 0 24 24"><path d="M12 4L21 19.500H3Z"/></symbol>
+      <symbol id="i-cizgi-ornek" viewBox="0 0 48 24"><path d="M7 12H41"/></symbol>
+    </defs>
+  </svg>
+
+  <header>
+    <span class="ad">Günlük</span>
+    <button id="durum" type="button" disabled></button>
+  </header>
+  <p id="uyari" role="alert" hidden></p>
+
+  <main>
+    <section id="gun" class="kagit" hidden>
+      <div class="baslik">
+        <a id="onceki" aria-label="Önceki gün">‹</a>
+        <h1 id="tarih"></h1>
+        <a id="sonraki" aria-label="Sonraki gün">›</a>
+      </div>
+      <p id="soru"></p>
+      <div id="duygular" role="group" aria-labelledby="soru"></div>
+      <div class="yazi-kutu">
+        <div id="ayna" aria-hidden="true"></div>
+        <textarea id="yazi" aria-label="Günlük yazısı"></textarea>
+      </div>
+      <div id="kalem" hidden>
+        <canvas id="tuval" role="img" aria-label="El yazısı alanı"></canvas>
+      </div>
+      <div class="cubuk-yeri" id="gun-cubuk"></div>
+    </section>
+
+    <section id="tahta" hidden>
+      <h1 class="gizli">Tahta</h1>
+      <div class="tahta-alan"><canvas id="tahta-tuval" role="img" aria-label="Sonsuz tahta"></canvas>
+        <p id="kes-ipucu" role="status">Güne eklemek istediğin çizimi kutu içine al. <button type="button" id="kes-vazgec">Vazgeç</button></p>
+      </div>
+      <div class="cubuk-yeri" id="tahta-cubuk"></div>
+    </section>
+
+    <section id="takvim" class="kagit" hidden>
+      <div class="baslik">
+        <button id="onceki-ay" type="button" aria-label="Önceki ay">‹</button>
+        <h1 id="ay"></h1>
+        <button id="sonraki-ay" type="button" aria-label="Sonraki ay">›</button>
+      </div>
+      <div class="hafta" aria-hidden="true"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+      <div id="gunler"></div>
+    </section>
+
+    <section id="ara" class="kagit" hidden>
+      <h1><label for="aranan">Günlüğünde ara</label></h1>
+      <input id="aranan" type="search" autocomplete="off" enterkeyhint="search">
+      <p id="sonuc-sayisi" role="status"></p>
+      <ul id="sonuclar"></ul>
+    </section>
+  </main>
+
+  <nav aria-label="Bölümler">
+    <a href="#">Bugün</a>
+    <a href="#takvim">Takvim</a>
+    <a href="#tahta">Tahta</a>
+    <a href="#ara">Ara</a>
+  </nav>
+
+  <div id="cubuk" class="cubuk">
+    <div id="kalem-araclari" class="araclar" role="group" aria-label="Kalem araçları">
+      <button type="button" data-arac="kalem"><svg class="simge" aria-hidden="true"><use href="#i-kalem"/></svg>Kalem</button>
+      <button type="button" data-arac="vurgu" aria-label="Vurgulayıcı"><svg class="simge" aria-hidden="true"><use href="#i-vurgu"/></svg>Vurgu</button>
+      <button type="button" data-arac="silgi"><svg class="simge" aria-hidden="true"><use href="#i-silgi"/></svg>Silgi</button>
+      <button type="button" id="sekil-ac" data-panel="sekil"><svg class="simge" aria-hidden="true"><use id="sekil-simge" href="#i-ok"/></svg>Şekil</button>
+      <button type="button" id="el" data-arac="el"><svg class="simge" aria-hidden="true"><use href="#i-el"/></svg>Seç</button>
+      <button type="button" id="renk-ac" data-panel="renk"><span class="renk-nokta"></span>Renk</button>
+      <button type="button" data-panel="uc"><svg class="simge" aria-hidden="true"><use href="#i-uc"/></svg>Boyut</button>
+      <button type="button" id="geri-al"><svg class="simge" aria-hidden="true"><use href="#i-geri"/></svg>Geri al</button>
+      <button type="button" id="parmak" aria-label="Parmakla çiz"><svg class="simge" aria-hidden="true"><use href="#i-parmak"/></svg>Parmak</button>
+    </div>
+    <div class="araclar" role="group" aria-label="Sayfaya ekle">
+      <button type="button" id="kalem-ac"><svg class="simge" aria-hidden="true"><use href="#i-kalem"/></svg>Kalem</button>
+      <button type="button" id="foto-ekle"><svg class="simge" aria-hidden="true"><use href="#i-foto"/></svg>Fotoğraf</button>
+      <button type="button" data-panel="cikartma"><svg class="simge" aria-hidden="true"><use href="#i-cikartma"/></svg>Çıkartma</button>
+      <button type="button" data-panel="sayfa"><svg class="simge" aria-hidden="true"><use href="#i-sayfa"/></svg>Sayfa</button>
+      <button type="button" id="kes" data-arac="kes"><svg class="simge" aria-hidden="true"><use href="#i-kes"/></svg>Güne ekle</button>
+      <button type="button" id="ortala" aria-label="Tahtadaki her şeyi göster"><svg class="simge" aria-hidden="true"><use href="#i-ortala"/></svg>Tümü</button>
+    </div>
+    <input id="foto-sec" type="file" accept="image/*" multiple hidden>
+  </div>
+  <div id="panel" popover></div>
+</body>
+</html>

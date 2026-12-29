@@ -1,0 +1,46 @@
+# Günlük
+
+Bilgisayar, tablet ve telefonda aynı günlük. Yazılar önce cihaza, sonra kendi Google Drive'ındaki `Günlük` klasörüne kaydedilir.
+
+Uygulama: <https://melihkocak.github.io/gunluk/>
+
+## Bilgisayarda geliştirmek
+
+```
+python -m http.server 8123 --bind 127.0.0.1
+```
+
+Ardından <http://localhost:8123>. Bu adreste yazılanlar, Drive bağlanana kadar yalnızca bu tarayıcıda durur.
+
+## Google Drive'ı bağlamak (bir kez)
+
+1. <https://console.cloud.google.com> adresinde yeni bir proje aç ve **Google Drive API**'yi etkinleştir.
+2. **Google Auth Platform** bölümünde uygulama adını ve e-postanı gir, kullanıcı türünü **External** seç.
+3. **Clients > Create client > Web application** ile istemci oluştur. **Authorized JavaScript origins** alanına `https://melihkocak.github.io` ve `http://localhost:8123` ekle (sonda `/` ya da `/gunluk` olmadan).
+4. **Audience > Publish app** ile yayına al. Test durumunda kalırsa Google izni 7 günde bir sıfırlar.
+5. İstemci kimliğini `config.js` içine yaz, `npm test` çalıştır ve söylediği değeri `sw.js` içindeki `VERSION` yerine koy.
+
+İstemci kimliği gizli değildir. Uygulama yalnızca kendi oluşturduğu dosyaları görebilir (`drive.file` izni).
+
+## Kullanım
+
+- **Kalem alanı ve tahta:** kalem, vurgulayıcı, silgi, şekiller (çizgi, ok, daire, kare, üçgen), renk, boyut ve çizgi tipi. Shift basılıyken şekiller eşit kenarlı, çizgiler 45 derecelik olur.
+- **Fotoğraf ve çıkartma:** dokununca çerçeve çıkar. Ortasından taşınır, mavi köşeden büyütülüp döndürülür, kırmızı düğmeyle silinir. Tahtada önce **Seç** aracı gerekir.
+- **Tahta:** fare tekerleği kaydırır, Ctrl ve tekerlek yakınlaştırır; dokunmatikte iki parmak. **Tümü** her şeyi ekrana sığdırır.
+- **Güne ekle:** tahtadaki bir çizimi kutu içine al; saydam bir resim olarak son açtığın güne gelir. Günlük sayfasında **Çıkartma > Tahtadaki çizimimi ekle** ile de başlar. Tahtadaki çizim yerinde kalır, sonradan değişirse gündeki kopya değişmez.
+- **Parmak:** açıkken parmak çizer, kapalıyken kaydırır. Kalem ilk kez kullanılınca kendiliğinden kapanır.
+- **Sayfa:** arka plan, kâğıt rengi ve yazı rengi. Yeni günler bu cihazda son seçilen görünümle açılır.
+
+## Bilinmesi gerekenler
+
+- Her gün Drive'da ayrı bir dosyadır: `2026-12-29.json`. Tahta `tahta.json`, fotoğraflar `foto-…` adıyla durur. Hiçbiri şifreli değildir.
+- Sayfadan silinen fotoğrafın dosyası Drive'da kalır.
+- Yazı rengi günün bütün yazısına uygulanır.
+- Aynı gün iki cihazda değişirse iki yazı da saklanır, araya “(Diğer cihazdan)” yazılır.
+- Drive'dan elle silinen gün, onu bilen bir cihaz açılınca geri yüklenir. Bir günü boşaltmak için uygulamada yazısını sil.
+- Google izni yaklaşık bir saat sürer. Dolunca sağ üstte “Eşitlemek için dokun” yazar; yazmaya devam edebilirsin.
+- Herhangi bir dosya değişince `sw.js` içindeki `VERSION` da değişmelidir. `npm test` unutulursa uyarır.
+
+## Dosyalar
+
+`core.js` eşitleme ve birleştirme kuralları (testleri `test/` içinde), `store.js` cihaz deposu, `drive.js` Google Drive, `sheet.js` çizim motoru (kalem alanı ve tahta), `tool.js` seçili kalem ayarları, `toolbar.js` araç çubuğu, `pageitems.js` sayfadaki fotoğraf ve çıkartmalar, `frame.js` seçim çerçevesi, `photos.js` fotoğraf küçültme ve indirme, `stickers.js` çıkartma çizimleri, `app.js` ekranlar.
