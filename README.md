@@ -17,7 +17,7 @@ Ardından <http://localhost:8123>. Bu adreste yazılanlar, Drive bağlanana kada
 1. <https://console.cloud.google.com> adresinde yeni bir proje aç ve **Google Drive API**'yi etkinleştir.
 2. **Google Auth Platform** bölümünde uygulama adını ve e-postanı gir, kullanıcı türünü **External** seç.
 3. **Clients > Create client > Web application** ile istemci oluştur. **Authorized JavaScript origins** alanına `https://melihkocak.github.io` ve `http://localhost:8123` ekle (sonda `/` ya da `/gunluk` olmadan).
-4. **Audience > Publish app** ile yayına al. Test durumunda kalırsa Google izni 7 günde bir sıfırlar.
+4. **Branding** sayfasına `bilgi/` içindeki sayfaların adreslerini ve yetkili alan olarak `melihkocak.github.io` yaz; Google bunlar olmadan yayına aldırmaz. Sonra **Audience > Publish app** ile yayına al. Test durumunda kalırsa Google izni 7 günde bir sıfırlar.
 5. İstemci kimliğini `config.js` içine yaz, `npm test` çalıştır ve söylediği değeri `sw.js` içindeki `VERSION` yerine koy.
 
 İstemci kimliği gizli değildir; “client secret” gerekmez, kimseyle paylaşma. Uygulama yalnızca kendi oluşturduğu dosyaları görebilir (`drive.file` izni).

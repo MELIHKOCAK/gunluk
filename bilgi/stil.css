@@ -1,0 +1,20 @@
+@font-face { font-family: Excalifont; src: url(../excalifont.woff) format('woff'); }
+* { box-sizing: border-box; margin: 0; }
+html { background: #34437f; }
+body {
+  max-width: 50rem;
+  min-height: 100vh;
+  margin-inline: auto;
+  padding: 2rem 1.5rem 3rem 2.75rem;
+  color: #1e2a5c;
+  background: linear-gradient(#f29bbe, #f29bbe) 1.5rem 0 / 2px 100% no-repeat #fff;
+  font: 1.2rem/1.6 Excalifont, 'Comic Sans MS', cursive;
+}
+h1 { font-size: 2rem; font-weight: 400; line-height: 1.2; }
+h2 { margin-top: 1.75rem; font-size: 1.4rem; font-weight: 400; }
+p, ul { margin-top: .6rem; max-width: 65ch; }
+ul { padding-left: 1.25rem; }
+li { margin-top: .3rem; }
+a { color: inherit; text-underline-offset: .2em; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid #c3def5; }
+@media (min-width: 40rem) { body { padding: 3rem 2rem 4rem 5.25rem; background-position: 4rem 0; } }
