@@ -525,7 +525,7 @@ function showBackup(note = '') {
   $('hesap-degistir').textContent = leaving ? 'Yeni hesabı seç' : 'Başka hesaba geç';
   $('yedek-not').textContent = note;
 }
-$('yedek').addEventListener('toggle', (e) => { if (e.newState === 'open') { leaving = false; showBackup(); } });
+$('yedek').addEventListener('beforetoggle', (e) => { if (e.newState === 'open') { leaving = false; showBackup(); } });
 
 // İş sürerken düğmeler kapanır; work'ün döndürdüğü yazı sonuç olarak görünür.
 async function busy(text, work) {
